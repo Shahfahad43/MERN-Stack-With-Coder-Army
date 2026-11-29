@@ -50,8 +50,6 @@ const submitCode = async (req, res) => {
       languageId, // ← add
       code,
       totalTestCases: allTestCases.length,
-      statusId: 1, // ← initial "In Queue"
-      statusDescription: "In Queue",
     });
 
     const submissions = allTestCases.map((testCase) => ({

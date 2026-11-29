@@ -175,6 +175,7 @@ const getAllProblemsOfUser = async (req, res) => {
       return res.status(401).json({ message: "Unauthorized" });
     }
 
+    // ─── Redis cooldown ───
     const cooldownKey = `cooldown:problems:${userId}`;
     const acquired = await redisClient.set(
       cooldownKey,
@@ -195,8 +196,16 @@ const getAllProblemsOfUser = async (req, res) => {
         });
     }
 
+    // ─── Fetch submissions ───
+    // [FIX] Was: Submission.find({ userId: 1, problemId })
+    //   - { userId: 1 } matched userId === 1, which never matches an ObjectId
+    //   - problemId was undefined (route has no :id) and got silently dropped
+    // Correct: filter by userId only, sort newest first
     const submissions = await Submission.find({ userId })
       .sort({ createdAt: -1 })
+      // [FIX] Was: .populate("title difficulty tags")
+      //   - populate's first arg is the REF FIELD, not the fields to select
+      // Correct: populate "problemId" with the problem's title/difficulty/tags
       .populate("problemId", "title difficulty tags")
       .select(
         "problemId status statusId passedTestCases totalTestCases runtime memory createdAt",
