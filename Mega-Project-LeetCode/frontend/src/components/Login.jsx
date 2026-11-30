@@ -1,5 +1,108 @@
+import { useForm } from "react-hook-form";
+
+// form validation using zod and the use of hook-resolver
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+
+const loginSchema = z.object({
+  email: z.string().email("Invalid email!"),
+  password: z.string().min(8, "The password should be at least 8 characters."),
+});
+
 function Login() {
-  return <h1>Login Page!</h1>;
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm({ resolver: zodResolver(loginSchema) });
+
+  const submitData = (data) => {
+    console.log(data);
+  };
+
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-base-200 px-4">
+      <form
+        onSubmit={handleSubmit(submitData)}
+        className="card w-full max-w-md bg-base-100 shadow-xl p-8 space-y-4"
+      >
+        <h2 className="text-2xl font-bold text-center">Login</h2>
+        <p className="text-sm text-base-content/60 text-center -mt-2">
+          Login to continue the journey!
+        </p>
+
+        {/* Email */}
+        <div className="form-control">
+          <label className="label">
+            <span className="label-text">Email</span>
+          </label>
+          <input
+            type="email"
+            {...register("email", {
+              required: "Email is required",
+              pattern: {
+                value: /^\S+@\S+\.\S+$/,
+                message: "Enter a valid email",
+              },
+            })}
+            placeholder="Enter your email"
+            className={`input input-bordered w-full ${
+              errors.email ? "input-error" : ""
+            }`}
+          />
+          {errors.email && (
+            <label className="label">
+              <span className="label-text-alt text-error">
+                {errors.email.message}
+              </span>
+            </label>
+          )}
+        </div>
+
+        {/* Password */}
+        <div className="form-control">
+          <label className="label">
+            <span className="label-text">Password</span>
+          </label>
+          <input
+            type="password"
+            {...register("password", {
+              required: "Password is required",
+              minLength: {
+                value: 6,
+                message: "Password must be at least 6 characters",
+              },
+            })}
+            placeholder="Enter your password"
+            className={`input input-bordered w-full ${
+              errors.password ? "input-error" : ""
+            }`}
+          />
+          {errors.password && (
+            <label className="label">
+              <span className="label-text-alt text-error">
+                {errors.password.message}
+              </span>
+            </label>
+          )}
+        </div>
+
+        <button
+          type="submit"
+          className="btn bg-[#FFA116] hover:bg-[#e8910f] w-full mt-2"
+        >
+          Sign Up
+        </button>
+
+        <p className="text-sm text-center text-base-content/70">
+          Didn't register yet?{" "}
+          <a href="/signup" className="link link-primary">
+            Sign Up
+          </a>
+        </p>
+      </form>
+    </div>
+  );
 }
 
 export default Login;
