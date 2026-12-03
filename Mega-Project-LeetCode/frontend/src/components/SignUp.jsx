@@ -1,5 +1,10 @@
 import { useForm } from "react-hook-form";
 
+import { useEffect } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import { useNavigate } from "react-router-dom";
+import { registerUser, clearError } from "../features/auth/authSlice";
+
 // form validation using zod and the use of hook-resolver
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -17,8 +22,27 @@ function SignUp() {
     formState: { errors },
   } = useForm({ resolver: zodResolver(signUpSchema) });
 
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const { status, error } = useSelector((state) => state.auth);
+
+  useEffect(() => {
+    dispatch(clearError());
+  }, [dispatch]);
+
+  useEffect(() => {
+    if (status === "succeeded") navigate("/profile");
+  }, [status, navigate]);
+
   const submitData = (data) => {
-    console.log(data);
+    dispatch(
+      registerUser({
+        firstName: data.firstName,
+        emailId: data.email,
+        password: data.password,
+        // no lastName, no age — let the backend accept them as "not provided"
+      }),
+    );
   };
 
   return (
@@ -113,11 +137,15 @@ function SignUp() {
 
         <button
           type="submit"
+          disabled={status === "loading"}
           className="btn bg-[#FFA116] hover:bg-[#e8910f] w-full mt-2"
         >
-          Sign Up
+          {status === "loading" ? "Signing up..." : "Sign Up"}
         </button>
 
+        {error ? (
+          <p className="text-error text-sm text-center">{String(error)}</p>
+        ) : null}
         <p className="text-sm text-center text-base-content/70">
           Already have an account?{" "}
           <a href="/login" className="link link-primary">

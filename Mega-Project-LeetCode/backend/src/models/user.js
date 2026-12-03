@@ -11,8 +11,11 @@ const userSchema = new Schema(
     },
     lastName: {
       type: String,
-      minLength: 3,
-      maxLength: 20,
+      // no required, no minLength — optional
+      validate: {
+        validator: (v) => !v || v.trim().length >= 3,
+        message: "Last name, if provided, must be at least 3 characters",
+      },
     },
     emailId: {
       type: String,
@@ -24,8 +27,11 @@ const userSchema = new Schema(
     },
     age: {
       type: Number,
-      min: 6,
-      max: 80,
+      // no required, no min — optional
+      validate: {
+        validator: (v) => v === undefined || v === null || v >= 6,
+        message: "Age, if provided, must be at least 6",
+      },
     },
     role: {
       type: String,
@@ -45,6 +51,6 @@ const userSchema = new Schema(
   { timestamps: true },
 );
 
-const User = mongoose.model("user", userSchema);
+const User = mongoose.model("users", userSchema);
 
 module.exports = User;

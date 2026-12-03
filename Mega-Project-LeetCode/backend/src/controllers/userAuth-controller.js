@@ -29,6 +29,9 @@ const register = async (req, res) => {
       role: "user", // this is important because if we don't do this then anyone will be able to send himself as an admin
     });
 
+    const existing = await User.findOne({ emailId });
+    if (existing) return res.status(409).json("Email already registered");
+
     // giving token to the user -> header , payload, key
     const token = jwt.sign(
       { _id: user._id, emailId: emailId, role: user.role },
@@ -38,9 +41,21 @@ const register = async (req, res) => {
       },
     );
 
-    res.cookie("token", token, { maxAge: 60 * 60 * 1000 }); // it is in the milliseconds
+    const showInfo = {
+      firstName: user.firstName,
+      lastName: user.lastName,
+      emailId: user.emailId, // ← add this
+      age: user.age,
+      role: user.role,
+      _id: user._id,
+    };
 
-    res.status(200).json("user created successfuly!", user);
+    res.cookie("token", token, { maxAge: 60 * 60 * 1000, httpOnly: true }); // it is in the milliseconds
+
+    res.status(201).json({
+      user: showInfo,
+      message: "User registered successfuly!",
+    });
   } catch (error) {
     return res.status(500).json(error.message);
   }
@@ -72,9 +87,21 @@ const registerAdmin = async (req, res) => {
       },
     );
 
+    const showInfo = {
+      firstName: user.firstName,
+      lastName: user.lastName,
+      emailId: user.emailId, // ← add this
+      age: user.age,
+      role: user.role,
+      _id: user._id,
+    };
+
     res.cookie("token", token, { maxAge: 60 * 60 * 1000 });
 
-    res.status(200).json("user created successfuly!", user);
+    res.status(200).json({
+      user: showInfo,
+      message: "Admin registered successfuly!",
+    });
   } catch (error) {
     return res.status(500).json(error.message);
   }
@@ -88,7 +115,7 @@ const login = async (req, res) => {
     if (!emailId || !password) throw new Error("Invalid credentials!");
 
     const user = await User.findOne({ emailId });
-    if (!user) throw new Error("Invalid credentials!");
+    if (!user || !match) return res.status(401).json("Invalid credentials!");
 
     const userPass = user.password;
 
@@ -104,11 +131,23 @@ const login = async (req, res) => {
       },
     );
 
+    const showInfo = {
+      firstName: user.firstName,
+      lastName: user.lastName,
+      emailId: user.emailId, // ← add this
+      age: user.age,
+      role: user.role,
+      _id: user._id,
+    };
+
     res.cookie("token", token, { maxAge: 60 * 60 * 1000 });
 
-    res.status(200).json("Login Successful! ", user);
+    res.status(200).json({
+      user: showInfo,
+      message: "User logged in successfuly!",
+    });
   } catch (error) {
-    return res.status(500).json("Error while login ", error.message);
+    return res.status(500).json(error.message);
   }
 };
 
@@ -230,6 +269,23 @@ const getAllProblemsOfUser = async (req, res) => {
   }
 };
 
+// user check auth => for login/register
+
+const checkAuth = async (req, res) => {
+  try {
+    const showInfo = {
+      firstName: req.user.firstName,
+      lastName: req.user.lastName,
+      age: req.user.age,
+      role: req.user.role,
+      _id: req.user._id,
+    };
+    return res.status(200).json(showInfo, "Valid user!");
+  } catch (error) {
+    return res.status(500).json(error.message);
+  }
+};
+
 module.exports = {
   register,
   registerAdmin,
@@ -238,4 +294,5 @@ module.exports = {
   getProfile,
   deleteProfile,
   getAllProblemsOfUser,
+  checkAuth,
 };

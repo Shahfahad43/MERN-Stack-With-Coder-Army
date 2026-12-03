@@ -1,5 +1,10 @@
 import { useForm } from "react-hook-form";
 
+import { useEffect } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import { useNavigate } from "react-router-dom";
+import { loginUser, clearError } from "../features/auth/authSlice";
+
 // form validation using zod and the use of hook-resolver
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -16,8 +21,20 @@ function Login() {
     formState: { errors },
   } = useForm({ resolver: zodResolver(loginSchema) });
 
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const { status, error } = useSelector((state) => state.auth);
+
+  useEffect(() => {
+    dispatch(clearError());
+  }, [dispatch]);
+
+  useEffect(() => {
+    if (status === "succeeded") navigate("/profile");
+  }, [status, navigate]);
+
   const submitData = (data) => {
-    console.log(data);
+    dispatch(loginUser({ emailId: data.email, password: data.password }));
   };
 
   return (
@@ -89,10 +106,14 @@ function Login() {
 
         <button
           type="submit"
+          disabled={status === "loading"}
           className="btn bg-[#FFA116] hover:bg-[#e8910f] w-full mt-2"
         >
-          Sign Up
+          {status === "loading" ? "Logging in ..." : "Log in"}
         </button>
+        {error ? (
+          <p className="text-error text-sm text-center">{String(error)}</p>
+        ) : null}
 
         <p className="text-sm text-center text-base-content/70">
           Didn't register yet?{" "}

@@ -10,6 +10,7 @@ const {
   registerAdmin,
   deleteProfile,
   getAllProblemsOfUser,
+  checkAuth,
 } = require("../controllers/userAuth-controller");
 
 const userMiddleware = require("../middleware/userMiddleware");
@@ -39,5 +40,8 @@ authRouter.get(
   userMiddleware,
   getAllProblemsOfUser,
 );
+
+// user authe
+authRouter.get("/check", userMiddleware, checkAuth);
 
 module.exports = authRouter;
