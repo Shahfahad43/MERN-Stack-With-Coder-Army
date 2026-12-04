@@ -44,7 +44,7 @@ const register = async (req, res) => {
     const showInfo = {
       firstName: user.firstName,
       lastName: user.lastName,
-      emailId: user.emailId, // ← add this
+      emailId: user.emailId,
       age: user.age,
       role: user.role,
       _id: user._id,
