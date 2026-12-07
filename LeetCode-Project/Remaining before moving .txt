@@ -1,0 +1,5 @@
+- home page 
+- having button for loging out 
+- adding different problems with different difficulty levels to the mongodb 
+- showcasing all the problems on the homepage
+- filtering all those problems based on the difficulty level
