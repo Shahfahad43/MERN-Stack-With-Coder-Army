@@ -1,23 +1,22 @@
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
-import { useDispatch, useSelector } from "react-redux";
-import { useNavigate, Link } from "react-router";
-import { loginUser } from "../authSlice";
-import { useEffect } from "react";
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { useDispatch, useSelector } from 'react-redux';
+import { useNavigate } from 'react-router';
+import {loginUser} from "../authSlice"
+import { useEffect } from 'react';
 
 const signupSchema = z.object({
   emailId: z.string().email("Invalid Email"),
-  password: z.string().min(8, "Password is to weak"),
+  password: z.string().min(8, "Password is to weak")
 });
 
 function Login() {
+
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const { isAuthenticated, loading, error } = useSelector(
-    (state) => state.auth,
-  );
-
+  const { isAuthenticated, loading, error } = useSelector((state) => state.auth);
+  
   const {
     register,
     handleSubmit,
@@ -26,7 +25,7 @@ function Login() {
 
   useEffect(() => {
     if (isAuthenticated) {
-      navigate("/");
+      navigate('/');
     }
   }, [isAuthenticated, navigate]);
 
@@ -35,15 +34,10 @@ function Login() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4">
-      {" "}
-      {/* Centering container */}
-      <div className="card w-96 bg-base-100 shadow-xl">
-        {" "}
-        {/* Existing card styling */}
+    <div className="min-h-screen flex items-center justify-center p-4"> {/* Centering container */}
+      <div className="card w-96 bg-base-100 shadow-xl"> {/* Existing card styling */}
         <div className="card-body">
-          <h2 className="card-title justify-center text-3xl">Leetcode</h2>{" "}
-          {/* Centered title */}
+          <h2 className="card-title justify-center text-3xl">Leetcode</h2> {/* Centered title */}
           <form onSubmit={handleSubmit(onSubmit)}>
             {/* Existing form fields */}
 
@@ -54,8 +48,8 @@ function Login() {
               <input
                 type="email"
                 placeholder="john@example.com"
-                className={`input input-bordered ${errors.emailId && "input-error"}`}
-                {...register("emailId")}
+                className={`input input-bordered ${errors.emailId && 'input-error'}`}
+                {...register('emailId')}
               />
               {errors.emailId && (
                 <span className="text-error">{errors.emailId.message}</span>
@@ -69,24 +63,21 @@ function Login() {
               <input
                 type="password"
                 placeholder="••••••••"
-                className={`input input-bordered ${errors.password && "input-error"}`}
-                {...register("password")}
+                className={`input input-bordered ${errors.password && 'input-error'}`}
+                {...register('password')}
               />
               {errors.password && (
                 <span className="text-error">{errors.password.message}</span>
               )}
             </div>
 
-            <div className="form-control mt-6 flex justify-center flex-col items-center gap-4">
-              <button type="submit" className="btn btn-warning w-full">
+            <div className="form-control mt-6 flex justify-center">
+              <button
+                type="submit"
+                className="btn btn-primary"
+              >
                 Login
               </button>
-              <span className="text-blue-200">
-                Don't have an account?{" "}
-                <Link className="text-blue-500" to={"/signup"}>
-                  Signup
-                </Link>
-              </span>
             </div>
           </form>
         </div>
@@ -96,3 +87,6 @@ function Login() {
 }
 
 export default Login;
+
+
+

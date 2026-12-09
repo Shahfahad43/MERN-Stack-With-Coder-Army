@@ -8,7 +8,7 @@ export const registerUser = createAsyncThunk(
       const response = await axiosClient.post("/user/register", userData);
       return response.data.user;
     } catch (error) {
-      return rejectWithValue(error);
+      return rejectWithValue(error.response?.data || error.message);
     }
   },
 );
@@ -41,7 +41,7 @@ export const logoutUser = createAsyncThunk(
   "auth/logout",
   async (_, { rejectWithValue }) => {
     try {
-      await axiosClient.post("/user/logout");
+      await axiosClient.post("/logout");
       return null;
     } catch (error) {
       return rejectWithValue(error);

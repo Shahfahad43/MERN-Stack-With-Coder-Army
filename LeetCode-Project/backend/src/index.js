@@ -31,13 +31,13 @@ const InitalizeConnection = async () => {
     console.log("MongoDB Connected!");
 
     await redisClient.connect();
-    console.log("Redis Connected!");
+    console.log("Redis Connected Successfuly!");
 
     app.listen(process.env.PORT, () => {
       console.log("Server listening at port number: " + process.env.PORT);
     });
   } catch (err) {
-    console.log("Error: " + err);
+    console.log(err);
   }
 };
 
