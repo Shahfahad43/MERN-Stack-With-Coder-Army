@@ -106,6 +106,9 @@ export default function Header() {
             {user ? (
               <>
                 <Chip
+                  component={Link}
+                  to="/profile"
+                  clickable
                   avatar={
                     <Avatar
                       sx={{
@@ -123,6 +126,7 @@ export default function Header() {
                     bgcolor: "#111111",
                     color: "#ffffff",
                     border: "1px solid #262626",
+                    textDecoration: "none",
                   }}
                 />
                 <Button

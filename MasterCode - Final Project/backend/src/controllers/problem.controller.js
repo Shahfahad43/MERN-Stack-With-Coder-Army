@@ -146,7 +146,7 @@ const getAllProblems = async (req, res) => {
     const page = Math.max(1, parseInt(req.query.page, 10) || 1);
     const limit = Math.min(
       50,
-      Math.max(1, parseInt(req.query.limit, 10) || 20),
+      Math.max(1, parseInt(req.query.limit, 10) || 30),
     );
     const skip = (page - 1) * limit;
 

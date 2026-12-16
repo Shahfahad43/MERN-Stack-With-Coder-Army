@@ -6,6 +6,22 @@ const { LANGUAGE_ID_MAP, runTestSuite } = require("../services/judge0.service");
 
 const ALLOWED_LANGUAGES = Object.keys(LANGUAGE_ID_MAP);
 
+const resolveProblemId = (req) =>
+  req.body?.problemId || req.params?.problemId || req.params?.id || null;
+
+const resolveCustomInput = (req) => {
+  if (req.body?.customInput !== undefined && req.body?.customInput !== null) {
+    return String(req.body.customInput);
+  }
+  if (req.body?.input !== undefined && req.body?.input !== null) {
+    return String(req.body.input);
+  }
+  if (req.body?.stdin !== undefined && req.body?.stdin !== null) {
+    return String(req.body.stdin);
+  }
+  return null;
+};
+
 const validateSubmissionInput = ({ problemId, language, code }) => {
   if (!problemId || !mongoose.Types.ObjectId.isValid(problemId)) {
     return "Valid problemId is required";
@@ -26,9 +42,37 @@ const validateSubmissionInput = ({ problemId, language, code }) => {
   return null;
 };
 
+const buildExecutableSource = ({ language, code, problem }) => {
+  const trimmedCode = code.trim();
+
+  const hasEntryPoint =
+    /process\.stdin|readFileSync\s*\(\s*0|readline|int\s+main\s*\(|public\s+static\s+void\s+main|if\s+__name__\s*==\s*['"]__main__['"]|input\s*\(/.test(
+      trimmedCode,
+    );
+
+  if (hasEntryPoint) {
+    return trimmedCode;
+  }
+
+  const driverMap = problem?.driverCode || problem?.runnerCode;
+  if (driverMap && typeof driverMap === "object" && driverMap[language]) {
+    return `${trimmedCode}\n\n${driverMap[language]}`;
+  }
+
+  return trimmedCode;
+};
+
+const formatVisibleTestCaseResult = (tcRes, testCaseItem) => ({
+  ...tcRes,
+  input: testCaseItem?.input ?? "",
+  expectedOutput: testCaseItem?.output ?? "",
+});
+
 const runCode = async (req, res) => {
   try {
-    const { problemId, language, code, customInput } = req.body;
+    const problemId = resolveProblemId(req);
+    const { language, code } = req.body || {};
+    const customInput = resolveCustomInput(req);
 
     const validationError = validateSubmissionInput({
       problemId,
@@ -45,35 +89,43 @@ const runCode = async (req, res) => {
     }
 
     const normalizedLanguage = language.toLowerCase().trim();
+    const executableCode = buildExecutableSource({
+      language: normalizedLanguage,
+      code,
+      problem,
+    });
 
-    let testCasesToRun;
-    if (customInput !== undefined && customInput !== null) {
-      testCasesToRun = [
-        {
-          input: String(customInput),
-          output: null,
+    const hasCustomInput = customInput !== null && customInput !== "";
+
+    const testCasesToRun = hasCustomInput
+      ? [
+          {
+            input: customInput,
+            output: null,
+            isHidden: false,
+          },
+        ]
+      : (problem.visibleTestCases || []).map((tc) => ({
+          input: tc.input,
+          output: tc.output,
           isHidden: false,
-        },
-      ];
-    } else {
-      testCasesToRun = problem.visibleTestCases.map((tc) => ({
-        input: tc.input,
-        output: tc.output,
-        isHidden: false,
-      }));
+        }));
+
+    if (testCasesToRun.length === 0) {
+      return res.status(400).json({
+        message: "No test cases or custom input available to run",
+      });
     }
 
     const result = await runTestSuite({
       language: normalizedLanguage,
-      sourceCode: code,
+      sourceCode: executableCode,
       testCases: testCasesToRun,
     });
 
-    const formattedResults = result.testCaseResults.map((tcRes, idx) => ({
-      ...tcRes,
-      input: testCasesToRun[idx].input,
-      expectedOutput: testCasesToRun[idx].output,
-    }));
+    const formattedResults = (result.testCaseResults || []).map((tcRes, idx) =>
+      formatVisibleTestCaseResult(tcRes, testCasesToRun[idx]),
+    );
 
     return res.status(200).json({
       message: "Code executed",
@@ -96,7 +148,8 @@ const runCode = async (req, res) => {
 
 const submitCode = async (req, res) => {
   try {
-    const { problemId, language, code } = req.body;
+    const problemId = resolveProblemId(req);
+    const { language, code } = req.body || {};
 
     const validationError = validateSubmissionInput({
       problemId,
@@ -114,9 +167,14 @@ const submitCode = async (req, res) => {
     }
 
     const normalizedLanguage = language.toLowerCase().trim();
+    const executableCode = buildExecutableSource({
+      language: normalizedLanguage,
+      code,
+      problem,
+    });
 
     const allTestCases = [
-      ...problem.visibleTestCases.map((tc) => ({
+      ...(problem.visibleTestCases || []).map((tc) => ({
         input: tc.input,
         output: tc.output,
         isHidden: false,
@@ -128,9 +186,15 @@ const submitCode = async (req, res) => {
       })),
     ];
 
+    if (allTestCases.length === 0) {
+      return res.status(400).json({
+        message: "Problem has no test cases configured",
+      });
+    }
+
     const result = await runTestSuite({
       language: normalizedLanguage,
-      sourceCode: code,
+      sourceCode: executableCode,
       testCases: allTestCases,
     });
 
@@ -166,24 +230,21 @@ const submitCode = async (req, res) => {
       );
     }
 
-    // Do not expose raw hidden test case stdout details if a hidden case failed
-    const safeTestCaseResults = result.testCaseResults.map((tcRes, idx) => {
-      if (tcRes.isHidden) {
-        return {
-          testCaseIndex: tcRes.testCaseIndex,
-          isHidden: true,
-          passed: tcRes.passed,
-          statusDescription: tcRes.statusDescription,
-          timeMs: tcRes.timeMs,
-          memoryKb: tcRes.memoryKb,
-        };
-      }
-      return {
-        ...tcRes,
-        input: allTestCases[idx].input,
-        expectedOutput: allTestCases[idx].output,
-      };
-    });
+    const safeTestCaseResults = (result.testCaseResults || []).map(
+      (tcRes, idx) => {
+        if (tcRes.isHidden) {
+          return {
+            testCaseIndex: tcRes.testCaseIndex,
+            isHidden: true,
+            passed: tcRes.passed,
+            statusDescription: tcRes.statusDescription,
+            timeMs: tcRes.timeMs,
+            memoryKb: tcRes.memoryKb,
+          };
+        }
+        return formatVisibleTestCaseResult(tcRes, allTestCases[idx]);
+      },
+    );
 
     return res.status(201).json({
       message: "Submission evaluated",
@@ -212,9 +273,9 @@ const submitCode = async (req, res) => {
 
 const getProblemSubmissions = async (req, res) => {
   try {
-    const { problemId } = req.params;
+    const problemId = req.params?.problemId || req.params?.id;
 
-    if (!mongoose.Types.ObjectId.isValid(problemId)) {
+    if (!problemId || !mongoose.Types.ObjectId.isValid(problemId)) {
       return res.status(400).json({ message: "Invalid problemId" });
     }
 

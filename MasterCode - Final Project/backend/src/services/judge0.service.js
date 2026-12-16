@@ -12,10 +12,19 @@ const LANGUAGE_ID_MAP = {
 
 const toBase64 = (str = "") =>
   Buffer.from(String(str), "utf8").toString("base64");
+
 const fromBase64 = (str) =>
   str ? Buffer.from(String(str), "base64").toString("utf8") : "";
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+const normalizeOutput = (value = "") =>
+  String(value)
+    .replace(/\r\n/g, "\n")
+    .trim()
+    .replace(/,\s+/g, ",")
+    .replace(/\[\s+/g, "[")
+    .replace(/\s+\]/g, "]");
 
 const getHeaders = () => {
   if (!process.env.ONLINECOMPILER_API_KEY) {
@@ -40,10 +49,6 @@ const getLanguageId = (language) => {
   return id;
 };
 
-/**
- * Submits a single execution job to OnlineCompiler.io's Judge0 endpoint
- * and polls until completion if not already finished.
- */
 const executeSingleCase = async ({
   language,
   sourceCode,
@@ -51,11 +56,13 @@ const executeSingleCase = async ({
   expectedOutput,
   cpuTimeLimit = 2,
   memoryLimitKb = 128000,
-  maxPolls = 15,
-  pollIntervalMs = 800,
+  maxPolls = 25,
+  pollIntervalMs = 700,
 }) => {
   const languageId = getLanguageId(language);
   const headers = getHeaders();
+
+  const hasExpected = expectedOutput !== undefined && expectedOutput !== null;
 
   const payload = {
     language_id: languageId,
@@ -65,7 +72,7 @@ const executeSingleCase = async ({
     memory_limit: memoryLimitKb,
   };
 
-  if (expectedOutput !== undefined && expectedOutput !== null) {
+  if (hasExpected) {
     payload.expected_output = toBase64(expectedOutput);
   }
 
@@ -118,19 +125,22 @@ const executeSingleCase = async ({
 
   const statusId = data.status?.id || 0;
   const statusDescription = data.status?.description || "Unknown";
-  const stdout = fromBase64(data.stdout).trimEnd();
-  const stderr = fromBase64(data.stderr).trim();
-  const compileOutput = fromBase64(data.compile_output).trim();
-  const message = fromBase64(data.message).trim();
+  const stdout = fromBase64(data.stdout).replace(/\r\n/g, "\n").trimEnd();
+  const stderr = fromBase64(data.stderr).replace(/\r\n/g, "\n").trim();
+  const compileOutput = fromBase64(data.compile_output)
+    .replace(/\r\n/g, "\n")
+    .trim();
+  const message = fromBase64(data.message).replace(/\r\n/g, "\n").trim();
   const timeMs = data.time ? Math.round(parseFloat(data.time) * 1000) : 0;
   const memoryKb = data.memory ? Number(data.memory) : 0;
 
   let passed = false;
-  if (expectedOutput !== undefined && expectedOutput !== null) {
-    passed = statusId === 3 && stdout === String(expectedOutput).trim();
+  if (hasExpected) {
+    passed =
+      statusId === 3 &&
+      normalizeOutput(stdout) === normalizeOutput(expectedOutput);
   } else {
-    // Custom run mode (no expectedOutput): passed if normal execution (status 3) with no stderr
-    passed = statusId === 3 && !stderr;
+    passed = statusId === 3 && !stderr && !compileOutput;
   }
 
   return {
@@ -146,7 +156,7 @@ const executeSingleCase = async ({
   };
 };
 
-const mapJudgeStatus = (results, hasExpectedOutput) => {
+const mapJudgeStatus = (results, hasAnyExpectedOutput) => {
   for (const r of results) {
     if (r.statusId === 6) {
       return {
@@ -166,17 +176,24 @@ const mapJudgeStatus = (results, hasExpectedOutput) => {
         errorOutput: r.stderr || r.compileOutput || r.statusDescription,
       };
     }
+    if (r.statusId === 1 || r.statusId === 2) {
+      return {
+        status: "Processing Timeout",
+        errorOutput: "Execution is still processing on Judge0. Try again.",
+      };
+    }
   }
 
-  if (!hasExpectedOutput) {
+  if (!hasAnyExpectedOutput) {
     const failed = results.find((r) => !r.passed);
     if (failed) {
       return {
         status: "Runtime Error",
-        errorOutput: failed.stderr || failed.statusDescription,
+        errorOutput:
+          failed.stderr || failed.compileOutput || failed.statusDescription,
       };
     }
-    return { status: "Accepted", errorOutput: "" };
+    return { status: "Executed", errorOutput: "" };
   }
 
   const allPassed = results.every((r) => r.passed);
@@ -190,9 +207,6 @@ const mapJudgeStatus = (results, hasExpectedOutput) => {
   };
 };
 
-/**
- * Runs sourceCode against an array of test cases: [{ input, output, isHidden }]
- */
 const runTestSuite = async ({
   language,
   sourceCode,
@@ -203,7 +217,7 @@ const runTestSuite = async ({
     throw new Error("At least one test case is required");
   }
 
-  const hasExpectedOutput = testCases.every(
+  const hasAnyExpectedOutput = testCases.some(
     (tc) => tc.output !== undefined && tc.output !== null,
   );
 
@@ -217,7 +231,7 @@ const runTestSuite = async ({
     const execResult = await executeSingleCase({
       language,
       sourceCode,
-      stdin: tc.input || "",
+      stdin: tc.input ?? "",
       expectedOutput: tc.output,
       cpuTimeLimit,
     });
@@ -233,6 +247,7 @@ const runTestSuite = async ({
       statusId: execResult.statusId,
       statusDescription: execResult.statusDescription,
       stdout: execResult.stdout,
+      actualOutput: execResult.stdout,
       stderr: execResult.stderr,
       compileOutput: execResult.compileOutput,
       timeMs: execResult.timeMs,
@@ -242,7 +257,7 @@ const runTestSuite = async ({
 
   const { status, errorOutput } = mapJudgeStatus(
     testCaseResults,
-    hasExpectedOutput,
+    hasAnyExpectedOutput,
   );
 
   return {

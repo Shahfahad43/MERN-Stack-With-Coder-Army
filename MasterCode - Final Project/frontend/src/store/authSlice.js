@@ -35,7 +35,9 @@ export const registerUser = createAsyncThunk(
       const res = await axiosInstance.post("/auth/register", payload);
       return res.data.user;
     } catch (err) {
-      return rejectWithValue(err.message);
+      const message =
+        typeof err === "string" ? err : err?.message || "Registration failed";
+      return rejectWithValue(message);
     }
   },
 );
@@ -47,7 +49,25 @@ export const logoutUser = createAsyncThunk(
       await axiosInstance.post("/auth/logout");
       return null;
     } catch (err) {
-      return rejectWithValue(err.message);
+      const message =
+        typeof err === "string" ? err : err?.message || "Logout failed";
+      return rejectWithValue(message);
+    }
+  },
+);
+
+export const updateUserProfile = createAsyncThunk(
+  "auth/updateUserProfile",
+  async (profileData, { rejectWithValue }) => {
+    try {
+      const res = await axiosInstance.patch("/auth/profile", profileData);
+      return res.data?.user || res.data;
+    } catch (err) {
+      const message =
+        typeof err === "string"
+          ? err
+          : err?.message || "Failed to update profile";
+      return rejectWithValue(message);
     }
   },
 );
@@ -61,6 +81,29 @@ const authSlice = createSlice({
     initialized: false,
   },
   reducers: {
+    addSolvedProblemLocal: (state, action) => {
+      if (!state.user) return;
+      const pid = String(action.payload || "");
+      if (!pid) return;
+
+      const existing = Array.isArray(state.user.solvedProblems)
+        ? state.user.solvedProblems
+        : [];
+
+      const alreadySolved = existing.some((item) => {
+        if (!item) return false;
+        if (typeof item === "string") return item === pid;
+        return (
+          String(
+            item.problemId || item._id || item.id || item.problem || "",
+          ) === pid
+        );
+      });
+
+      if (!alreadySolved) {
+        state.user.solvedProblems = [...existing, { problemId: pid }];
+      }
+    },
     clearAuthError: (state) => {
       state.error = null;
     },
@@ -113,9 +156,14 @@ const authSlice = createSlice({
       .addCase(logoutUser.fulfilled, (state) => {
         state.user = null;
         state.status = "succeeded";
+      })
+      .addCase(updateUserProfile.fulfilled, (state, action) => {
+        if (action.payload) {
+          state.user = { ...state.user, ...action.payload };
+        }
       });
   },
 });
 
-export const { clearAuthError } = authSlice.actions;
+export const { clearAuthError, addSolvedProblemLocal } = authSlice.actions;
 export default authSlice.reducer;
