@@ -1,7 +1,11 @@
+// routes/problem.admin.route.js
 const express = require("express");
 const router = express.Router();
 const userAuth = require("../controllers/userAuth");
-const { deleteProblem } = require("../controllers/problem.admin.controller");
+const {
+  createProblem,
+  deleteProblem,
+} = require("../controllers/problem.admin.controller");
 
 const requireAdmin = (req, res, next) => {
   if (!req.user || req.user.role !== "admin") {
@@ -10,6 +14,7 @@ const requireAdmin = (req, res, next) => {
   next();
 };
 
+router.post("/problems", userAuth, requireAdmin, createProblem);
 router.delete("/problems/:id", userAuth, requireAdmin, deleteProblem);
 
 module.exports = router;
