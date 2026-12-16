@@ -103,6 +103,22 @@ export default function Header() {
               Problems
             </Button>
 
+            {user?.role === "admin" && (
+              <Button
+                component={Link}
+                to="/admin"
+                size="small"
+                disableRipple
+                sx={{
+                  color: "#d4d4d4",
+                  textTransform: "none",
+                  "&:hover": { color: "#ffffff", bgcolor: "#141414" },
+                }}
+              >
+                Admin
+              </Button>
+            )}
+
             {user ? (
               <>
                 <Chip

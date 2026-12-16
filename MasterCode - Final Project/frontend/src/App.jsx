@@ -10,6 +10,8 @@ import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 import ProblemsPage from "./pages/ProblemsPage";
 import ProblemWorkspacePage from "./pages/ProblemWorkspacePage";
+import ProfilePage from "./pages/ProfilePage";
+import AdminPanelPage from "./pages/AdminPanelPage";
 
 export default function App() {
   const dispatch = useDispatch();
@@ -34,6 +36,8 @@ export default function App() {
             </ProtectedRoute>
           }
         />
+        <Route path="/profile" element={<ProfilePage />} />
+        <Route path="/admin" element={<AdminPanelPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
