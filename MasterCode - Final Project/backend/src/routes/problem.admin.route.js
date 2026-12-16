@@ -5,6 +5,8 @@ const userAuth = require("../controllers/userAuth");
 const {
   createProblem,
   deleteProblem,
+  getAdminProblemById,
+  updateProblem,
 } = require("../controllers/problem.admin.controller");
 
 const requireAdmin = (req, res, next) => {
@@ -16,5 +18,7 @@ const requireAdmin = (req, res, next) => {
 
 router.post("/problems", userAuth, requireAdmin, createProblem);
 router.delete("/problems/:id", userAuth, requireAdmin, deleteProblem);
+router.get("/problems/:id", userAuth, requireAdmin, getAdminProblemById);
+router.put("/problems/:id", userAuth, requireAdmin, updateProblem);
 
 module.exports = router;
