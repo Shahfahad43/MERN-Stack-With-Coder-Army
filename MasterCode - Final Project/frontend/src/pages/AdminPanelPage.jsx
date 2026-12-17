@@ -31,6 +31,7 @@ import {
   Search,
   ShieldCheck,
   ArrowLeft,
+  Video,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import axiosInstance from "../api/axiosInstance";
@@ -383,6 +384,26 @@ export default function AdminPanelPage() {
                               }}
                             >
                               Update
+                            </Button>
+
+                            {/* Video */}
+                            <Button
+                              component={Link}
+                              to="/admin/videos"
+                              variant="outlined"
+                              disableRipple
+                              startIcon={<Video size={16} />}
+                              sx={{
+                                color: "#ffffff",
+                                borderColor: "#262626",
+                                textTransform: "none",
+                                "&:hover": {
+                                  borderColor: "#525252",
+                                  bgcolor: "#0d0d0d",
+                                },
+                              }}
+                            >
+                              Manage Videos
                             </Button>
 
                             <Button

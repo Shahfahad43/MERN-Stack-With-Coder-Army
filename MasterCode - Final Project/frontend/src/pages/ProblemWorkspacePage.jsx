@@ -31,6 +31,9 @@ import axiosInstance from "../api/axiosInstance";
 import { normalizeExecutionResult } from "../utils/submissionResult";
 import Header from "../components/Header";
 
+// Editorial - video
+import EditorialTab from "../components/EditorialTab";
+
 import { useDispatch } from "react-redux";
 import { addSolvedProblemLocal } from "../store/authSlice";
 
@@ -430,6 +433,7 @@ export default function ProblemWorkspacePage() {
                 label={`Submissions (${submissions.length})`}
                 value="submissions"
               />
+              <Tab label="Editorial" value="editorial" />
             </Tabs>
 
             <Box sx={{ p: 3, flex: 1 }}>
@@ -540,6 +544,8 @@ export default function ProblemWorkspacePage() {
                     </Stack>
                   )}
                 </Stack>
+              ) : leftTab === "editorial" ? (
+                <EditorialTab problemId={problem?._id || problem?.id} />
               ) : (
                 <Box>
                   {loadingSubs ? (

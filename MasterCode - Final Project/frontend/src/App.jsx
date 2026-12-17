@@ -14,6 +14,7 @@ import ProfilePage from "./pages/ProfilePage";
 import AdminPanelPage from "./pages/AdminPanelPage";
 import CreateProblemPage from "./pages/CreateProblemPage";
 import EditProblemPage from "./pages/EditProblemPage";
+import AdminEditorialVideosPage from "./pages/AdminEditorialVideosPage";
 
 export default function App() {
   const dispatch = useDispatch();
@@ -42,6 +43,7 @@ export default function App() {
         <Route path="/admin" element={<AdminPanelPage />} />
         <Route path="/admin/problems/create" element={<CreateProblemPage />} />
         <Route path="/admin/problems/edit/:id" element={<EditProblemPage />} />
+        <Route path="/admin/videos" element={<AdminEditorialVideosPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>

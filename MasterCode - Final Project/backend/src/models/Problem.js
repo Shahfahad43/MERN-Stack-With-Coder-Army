@@ -37,6 +37,40 @@ const codeTemplateSchema = new mongoose.Schema(
   { _id: false },
 );
 
+const editorialVideoSchema = new mongoose.Schema(
+  {
+    videoUrl: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+    publicId: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+    title: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+    durationSec: {
+      type: Number,
+      default: 0,
+    },
+    notes: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+    updatedAt: {
+      type: Date,
+      default: null,
+    },
+  },
+  { _id: false },
+);
+
 const problemSchema = new mongoose.Schema(
   {
     title: {
@@ -109,6 +143,10 @@ const problemSchema = new mongoose.Schema(
         message: "videoUrl must be a valid URL",
       },
     },
+    editorialVideo: {
+      type: editorialVideoSchema,
+      default: () => ({}),
+    },
     problemsCreator: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
@@ -120,7 +158,7 @@ const problemSchema = new mongoose.Schema(
   },
 );
 
-problemSchema.pre("validate", function (next) {
+problemSchema.pre("validate", function () {
   if (this.isModified("title") && this.title) {
     this.slug = this.title
       .toLowerCase()

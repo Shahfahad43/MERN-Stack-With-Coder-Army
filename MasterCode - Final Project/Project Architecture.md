@@ -11,7 +11,8 @@ Features: - Registering - User - Admin - Secure login and signup of the user - P
     - Admin
     	- All control of the problems like creating, updating, deleting, video integration, removing that video etc.
 
-Backend: -
+Backend: - Video - Name of the section: Editorial - location: inside the problem right with the submission - related video only to a specific problem - specifying the features and requirements of a specific video
+=> Admin Features - Page showing all the problems -> Highlight those having video and those which have not. - Here the admin must be able to add videos with the problems and delete if wants so. - Replacing the video with another one and other important features.
 
 Frontend: -
 

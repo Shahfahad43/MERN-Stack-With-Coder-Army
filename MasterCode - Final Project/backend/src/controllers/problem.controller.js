@@ -169,7 +169,7 @@ const getAllProblems = async (req, res) => {
 
     const [problems, total] = await Promise.all([
       Problem.find(filter)
-        .select("title slug difficulty tags videoUrl createdAt")
+        .select("title slug difficulty tags videoUrl editorialVideo createdAt")
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limit),
@@ -186,6 +186,7 @@ const getAllProblems = async (req, res) => {
       },
     });
   } catch (error) {
+    console.error("GET ALL PROBLEMS ERROR:", error);
     return res.status(500).json({ message: "Failed to fetch problems" });
   }
 };

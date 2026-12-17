@@ -7,9 +7,14 @@ export const fetchCurrentUser = createAsyncThunk(
   async (_, { rejectWithValue }) => {
     try {
       const res = await axiosInstance.get("/auth/me");
-      return res.data.user;
-    } catch {
-      return rejectWithValue(null);
+      return res.data?.user || res.data || null;
+    } catch (err) {
+      if (err?.response?.status === 401 || err?.status === 401) {
+        return rejectWithValue(null);
+      }
+      return rejectWithValue(
+        err?.response?.data?.message || err?.message || "Auth check failed",
+      );
     }
   },
 );
