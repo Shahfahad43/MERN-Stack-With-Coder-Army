@@ -25,13 +25,13 @@ import {
   RotateCcw,
   CheckCircle2,
   XCircle,
+  Sparkles,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import axiosInstance from "../api/axiosInstance";
 import { normalizeExecutionResult } from "../utils/submissionResult";
 import Header from "../components/Header";
-
-// Editorial - video
+import AskMasterSidePanel from "../components/AskMasterSidePanel";
 import EditorialTab from "../components/EditorialTab";
 
 import { useDispatch } from "react-redux";
@@ -95,6 +95,8 @@ const getStatusColor = (status = "") => {
 export default function ProblemWorkspacePage() {
   const dispatch = useDispatch();
   const { slugOrId } = useParams();
+
+  const [askMasterOpen, setAskMasterOpen] = useState(true);
 
   const [problem, setProblem] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -341,6 +343,20 @@ export default function ProblemWorkspacePage() {
             flexItem
             sx={{ borderColor: "#242424" }}
           />
+          <Button
+            size="small"
+            variant="outlined"
+            startIcon={<Sparkles size={15} />}
+            onClick={() => setAskMasterOpen((prev) => !prev)}
+            sx={{
+              color: askMasterOpen ? "#4ade80" : "#ffffff",
+              borderColor: askMasterOpen ? "#14532d" : "#262626",
+              bgcolor: askMasterOpen ? "#052e16" : "transparent",
+              textTransform: "none",
+            }}
+          >
+            Ask Master
+          </Button>
           <Typography variant="subtitle1" fontWeight={600} noWrap>
             {problem?.title || `Problem: ${slugOrId}`}
           </Typography>
@@ -394,564 +410,598 @@ export default function ProblemWorkspacePage() {
         <Box
           sx={{
             flex: 1,
-            display: "grid",
-            gridTemplateColumns: { xs: "1fr", lg: "1fr 1fr" },
-            minHeight: { lg: "calc(100vh - 116px)" },
+            display: "flex",
+            flexDirection: { xs: "column", md: "row" },
+            minHeight: { md: "calc(100vh - 116px)" },
           }}
         >
           <Box
             sx={{
-              borderRight: { lg: "1px solid #1d1d1d" },
-              borderBottom: { xs: "1px solid #1d1d1d", lg: "none" },
-              bgcolor: "#050505",
-              display: "flex",
-              flexDirection: "column",
-              overflowY: "auto",
+              flex: 1,
+              minWidth: 0,
+              display: "grid",
+              gridTemplateColumns: { xs: "1fr", lg: "1fr 1fr" },
             }}
           >
-            <Tabs
-              value={leftTab}
-              onChange={handleTabChange}
+            <Box
               sx={{
-                px: 2,
-                borderBottom: "1px solid #1a1a1a",
-                "& .MuiTab-root": {
-                  color: "#9ca3af",
-                  textTransform: "none",
-                  fontWeight: 500,
-                },
-                "& .Mui-selected": {
-                  color: "#ffffff !important",
-                },
-                "& .MuiTabs-indicator": {
-                  bgcolor: "#ffffff",
-                },
+                borderRight: { lg: "1px solid #1d1d1d" },
+                borderBottom: { xs: "1px solid #1d1d1d", lg: "none" },
+                bgcolor: "#050505",
+                display: "flex",
+                flexDirection: "column",
+                overflowY: "auto",
               }}
             >
-              <Tab label="Description" value="description" />
-              <Tab
-                label={`Submissions (${submissions.length})`}
-                value="submissions"
-              />
-              <Tab label="Editorial" value="editorial" />
-            </Tabs>
+              <Tabs
+                value={leftTab}
+                onChange={handleTabChange}
+                sx={{
+                  px: 2,
+                  borderBottom: "1px solid #1a1a1a",
+                  "& .MuiTab-root": {
+                    color: "#9ca3af",
+                    textTransform: "none",
+                    fontWeight: 500,
+                  },
+                  "& .Mui-selected": {
+                    color: "#ffffff !important",
+                  },
+                  "& .MuiTabs-indicator": {
+                    bgcolor: "#ffffff",
+                  },
+                }}
+              >
+                <Tab label="Description" value="description" />
+                <Tab
+                  label={`Submissions (${submissions.length})`}
+                  value="submissions"
+                />
+                <Tab label="Editorial" value="editorial" />
+              </Tabs>
 
-            <Box sx={{ p: 3, flex: 1 }}>
-              {leftTab === "description" ? (
-                <Stack spacing={3}>
-                  <Box>
-                    <Typography variant="h5" fontWeight={700} sx={{ mb: 1.5 }}>
-                      {problem?.title}
-                    </Typography>
-
-                    <Stack
-                      direction="row"
-                      spacing={1}
-                      flexWrap="wrap"
-                      useFlexGap
-                    >
-                      {(Array.isArray(problem?.tags) ? problem.tags : []).map(
-                        (tag) => (
-                          <Chip
-                            key={tag}
-                            label={tag}
-                            size="small"
-                            sx={{
-                              bgcolor: "#111111",
-                              color: "#d4d4d4",
-                              border: "1px solid #242424",
-                            }}
-                          />
-                        ),
-                      )}
-                    </Stack>
-                  </Box>
-
-                  <Box
-                    sx={{
-                      color: "#e5e5e5",
-                      lineHeight: 1.75,
-                      "& code": {
-                        bgcolor: "#141414",
-                        px: 0.75,
-                        py: 0.25,
-                        borderRadius: 1,
-                        fontFamily: "monospace",
-                      },
-                      "& pre": {
-                        bgcolor: "#0d0d0d",
-                        p: 2,
-                        borderRadius: 1.5,
-                        border: "1px solid #202020",
-                        overflowX: "auto",
-                      },
-                    }}
-                  >
-                    <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                      {problem?.description || "No description provided."}
-                    </ReactMarkdown>
-                  </Box>
-
-                  {visibleCases.length > 0 && (
-                    <Stack spacing={2}>
+              <Box sx={{ p: 3, flex: 1 }}>
+                {leftTab === "description" ? (
+                  <Stack spacing={3}>
+                    <Box>
                       <Typography
-                        variant="subtitle2"
+                        variant="h5"
                         fontWeight={700}
-                        sx={{ color: "#d4d4d4" }}
+                        sx={{ mb: 1.5 }}
                       >
-                        Visible Test Cases
+                        {problem?.title}
                       </Typography>
-                      {visibleCases.map((tc, idx) => (
-                        <Paper
-                          key={idx}
-                          elevation={0}
-                          sx={{
-                            p: 2,
-                            bgcolor: "#0b0b0b",
-                            border: "1px solid #1f1f1f",
-                            borderRadius: 2,
-                            fontFamily: "monospace",
-                            fontSize: "0.82rem",
-                          }}
-                        >
-                          <Typography
-                            variant="caption"
-                            sx={{ color: "#9ca3af", display: "block" }}
-                          >
-                            Case {idx + 1}
-                          </Typography>
-                          <Box
-                            sx={{
-                              mt: 1,
-                              color: "#e5e5e5",
-                              whiteSpace: "pre-wrap",
-                            }}
-                          >
-                            Input: {tc.input ?? tc.stdin ?? ""}
-                          </Box>
-                          <Box
-                            sx={{
-                              mt: 0.5,
-                              color: "#4ade80",
-                              whiteSpace: "pre-wrap",
-                            }}
-                          >
-                            Expected Output:{" "}
-                            {tc.output ?? tc.expectedOutput ?? ""}
-                          </Box>
-                        </Paper>
-                      ))}
-                    </Stack>
-                  )}
-                </Stack>
-              ) : leftTab === "editorial" ? (
-                <EditorialTab problemId={problem?._id || problem?.id} />
-              ) : (
-                <Box>
-                  {loadingSubs ? (
-                    <Box
-                      sx={{ py: 6, display: "flex", justifyContent: "center" }}
-                    >
-                      <CircularProgress size={26} sx={{ color: "#ffffff" }} />
+
+                      <Stack
+                        direction="row"
+                        spacing={1}
+                        flexWrap="wrap"
+                        useFlexGap
+                      >
+                        {(Array.isArray(problem?.tags) ? problem.tags : []).map(
+                          (tag) => (
+                            <Chip
+                              key={tag}
+                              label={tag}
+                              size="small"
+                              sx={{
+                                bgcolor: "#111111",
+                                color: "#d4d4d4",
+                                border: "1px solid #242424",
+                              }}
+                            />
+                          ),
+                        )}
+                      </Stack>
                     </Box>
-                  ) : submissions.length === 0 ? (
-                    <Typography variant="body2" sx={{ color: "#9ca3af" }}>
-                      No submissions found for this problem yet.
-                    </Typography>
-                  ) : (
-                    <Stack spacing={1.5}>
-                      {submissions.map((sub, i) => {
-                        const subStatus =
-                          sub.status || sub.verdict || "Submitted";
-                        return (
+
+                    <Box
+                      sx={{
+                        color: "#e5e5e5",
+                        lineHeight: 1.75,
+                        "& code": {
+                          bgcolor: "#141414",
+                          px: 0.75,
+                          py: 0.25,
+                          borderRadius: 1,
+                          fontFamily: "monospace",
+                        },
+                        "& pre": {
+                          bgcolor: "#0d0d0d",
+                          p: 2,
+                          borderRadius: 1.5,
+                          border: "1px solid #202020",
+                          overflowX: "auto",
+                        },
+                      }}
+                    >
+                      <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                        {problem?.description || "No description provided."}
+                      </ReactMarkdown>
+                    </Box>
+
+                    {visibleCases.length > 0 && (
+                      <Stack spacing={2}>
+                        <Typography
+                          variant="subtitle2"
+                          fontWeight={700}
+                          sx={{ color: "#d4d4d4" }}
+                        >
+                          Visible Test Cases
+                        </Typography>
+                        {visibleCases.map((tc, idx) => (
                           <Paper
-                            key={sub._id || i}
+                            key={idx}
                             elevation={0}
                             sx={{
                               p: 2,
                               bgcolor: "#0b0b0b",
                               border: "1px solid #1f1f1f",
                               borderRadius: 2,
-                              display: "flex",
-                              justifyContent: "space-between",
-                              alignItems: "center",
+                              fontFamily: "monospace",
+                              fontSize: "0.82rem",
                             }}
                           >
-                            <Box>
-                              <Typography
-                                variant="body2"
-                                fontWeight={600}
-                                sx={{ color: getStatusColor(subStatus) }}
-                              >
-                                {subStatus}
-                              </Typography>
+                            <Typography
+                              variant="caption"
+                              sx={{ color: "#9ca3af", display: "block" }}
+                            >
+                              Case {idx + 1}
+                            </Typography>
+                            <Box
+                              sx={{
+                                mt: 1,
+                                color: "#e5e5e5",
+                                whiteSpace: "pre-wrap",
+                              }}
+                            >
+                              Input: {tc.input ?? tc.stdin ?? ""}
+                            </Box>
+                            <Box
+                              sx={{
+                                mt: 0.5,
+                                color: "#4ade80",
+                                whiteSpace: "pre-wrap",
+                              }}
+                            >
+                              Expected Output:{" "}
+                              {tc.output ?? tc.expectedOutput ?? ""}
+                            </Box>
+                          </Paper>
+                        ))}
+                      </Stack>
+                    )}
+                  </Stack>
+                ) : leftTab === "editorial" ? (
+                  <EditorialTab problemId={problem?._id || problem?.id} />
+                ) : (
+                  <Box>
+                    {loadingSubs ? (
+                      <Box
+                        sx={{
+                          py: 6,
+                          display: "flex",
+                          justifyContent: "center",
+                        }}
+                      >
+                        <CircularProgress size={26} sx={{ color: "#ffffff" }} />
+                      </Box>
+                    ) : submissions.length === 0 ? (
+                      <Typography variant="body2" sx={{ color: "#9ca3af" }}>
+                        No submissions found for this problem yet.
+                      </Typography>
+                    ) : (
+                      <Stack spacing={1.5}>
+                        {submissions.map((sub, i) => {
+                          const subStatus =
+                            sub.status || sub.verdict || "Submitted";
+                          return (
+                            <Paper
+                              key={sub._id || i}
+                              elevation={0}
+                              sx={{
+                                p: 2,
+                                bgcolor: "#0b0b0b",
+                                border: "1px solid #1f1f1f",
+                                borderRadius: 2,
+                                display: "flex",
+                                justifyContent: "space-between",
+                                alignItems: "center",
+                              }}
+                            >
+                              <Box>
+                                <Typography
+                                  variant="body2"
+                                  fontWeight={600}
+                                  sx={{ color: getStatusColor(subStatus) }}
+                                >
+                                  {subStatus}
+                                </Typography>
+                                <Typography
+                                  variant="caption"
+                                  sx={{ color: "#9ca3af" }}
+                                >
+                                  Language: {sub.language || "N/A"}
+                                </Typography>
+                              </Box>
                               <Typography
                                 variant="caption"
                                 sx={{ color: "#9ca3af" }}
                               >
-                                Language: {sub.language || "N/A"}
+                                {sub.runtimeMs || sub.runtime
+                                  ? `${sub.runtimeMs || sub.runtime} ms`
+                                  : ""}
                               </Typography>
-                            </Box>
-                            <Typography
-                              variant="caption"
-                              sx={{ color: "#9ca3af" }}
-                            >
-                              {sub.runtimeMs || sub.runtime
-                                ? `${sub.runtimeMs || sub.runtime} ms`
-                                : ""}
-                            </Typography>
-                          </Paper>
-                        );
-                      })}
-                    </Stack>
-                  )}
-                </Box>
-              )}
-            </Box>
-          </Box>
-
-          <Box
-            sx={{
-              bgcolor: "#000000",
-              display: "flex",
-              flexDirection: "column",
-            }}
-          >
-            <Box
-              sx={{
-                px: 2,
-                py: 1.25,
-                bgcolor: "#080808",
-                borderBottom: "1px solid #1d1d1d",
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                gap: 2,
-                flexWrap: "wrap",
-              }}
-            >
-              <TextField
-                select
-                size="small"
-                value={selectedLang}
-                onChange={(e) => handleLanguageChange(e.target.value)}
-                sx={{
-                  minWidth: 150,
-                  "& .MuiOutlinedInput-root": {
-                    bgcolor: "#000000",
-                    color: "#ffffff",
-                    "& fieldset": { borderColor: "#262626" },
-                  },
-                  "& .MuiSvgIcon-root": { color: "#a3a3a3" },
-                }}
-              >
-                {LANGUAGES.map((lang) => (
-                  <MenuItem key={lang.value} value={lang.value}>
-                    {lang.label}
-                  </MenuItem>
-                ))}
-              </TextField>
-
-              <Stack direction="row" spacing={1}>
-                <Button
-                  size="small"
-                  variant="outlined"
-                  disableRipple
-                  startIcon={<RotateCcw size={14} />}
-                  onClick={handleResetCode}
-                  sx={{
-                    color: "#d4d4d4",
-                    borderColor: "#262626",
-                    textTransform: "none",
-                    "&:hover": { borderColor: "#525252", bgcolor: "#111111" },
-                  }}
-                >
-                  Reset
-                </Button>
-                <Button
-                  size="small"
-                  variant="outlined"
-                  disableRipple
-                  disabled={running || submitting}
-                  startIcon={<Play size={14} />}
-                  onClick={handleRun}
-                  sx={{
-                    color: "#ffffff",
-                    borderColor: "#333333",
-                    textTransform: "none",
-                    "&:hover": { borderColor: "#ffffff", bgcolor: "#111111" },
-                  }}
-                >
-                  {running ? "Running..." : "Run"}
-                </Button>
-                <Button
-                  size="small"
-                  variant="contained"
-                  disableRipple
-                  disabled={running || submitting}
-                  startIcon={<Send size={14} />}
-                  onClick={handleSubmit}
-                  sx={{
-                    bgcolor: "#ffffff",
-                    color: "#000000",
-                    fontWeight: 600,
-                    textTransform: "none",
-                    "&:hover": { bgcolor: "#e5e5e5" },
-                  }}
-                >
-                  {submitting ? "Submitting..." : "Submit"}
-                </Button>
-              </Stack>
+                            </Paper>
+                          );
+                        })}
+                      </Stack>
+                    )}
+                  </Box>
+                )}
+              </Box>
             </Box>
 
             <Box
               sx={{
-                height: { xs: 300, lg: "46%" },
-                borderBottom: "1px solid #1d1d1d",
-              }}
-            >
-              <Editor
-                height="100%"
-                language={currentLangObj.monacoLang}
-                value={code}
-                theme="vs-dark"
-                onChange={(val) => setCode(val ?? "")}
-                options={{
-                  minimap: { enabled: false },
-                  fontSize: 14,
-                  scrollBeyondLastLine: false,
-                  automaticLayout: true,
-                }}
-              />
-            </Box>
-
-            <Box
-              sx={{
-                flex: 1,
-                p: 2,
+                bgcolor: "#000000",
                 display: "flex",
                 flexDirection: "column",
-                gap: 2,
-                bgcolor: "#050505",
-                overflowY: "auto",
               }}
             >
-              <Box>
-                <Typography
-                  variant="caption"
-                  sx={{ color: "#9ca3af", display: "block", mb: 0.75 }}
-                >
-                  Custom Input (stdin for Run)
-                </Typography>
+              <Box
+                sx={{
+                  px: 2,
+                  py: 1.25,
+                  bgcolor: "#080808",
+                  borderBottom: "1px solid #1d1d1d",
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  gap: 2,
+                  flexWrap: "wrap",
+                }}
+              >
                 <TextField
-                  multiline
-                  minRows={2}
-                  maxRows={4}
-                  fullWidth
-                  placeholder="Enter custom test input..."
-                  value={customInput}
-                  onChange={(e) => setCustomInput(e.target.value)}
+                  select
+                  size="small"
+                  value={selectedLang}
+                  onChange={(e) => handleLanguageChange(e.target.value)}
                   sx={{
+                    minWidth: 150,
                     "& .MuiOutlinedInput-root": {
                       bgcolor: "#000000",
                       color: "#ffffff",
-                      fontFamily: "monospace",
-                      fontSize: "0.82rem",
-                      "& fieldset": { borderColor: "#222222" },
+                      "& fieldset": { borderColor: "#262626" },
                     },
+                    "& .MuiSvgIcon-root": { color: "#a3a3a3" },
+                  }}
+                >
+                  {LANGUAGES.map((lang) => (
+                    <MenuItem key={lang.value} value={lang.value}>
+                      {lang.label}
+                    </MenuItem>
+                  ))}
+                </TextField>
+
+                <Stack direction="row" spacing={1}>
+                  <Button
+                    size="small"
+                    variant="outlined"
+                    disableRipple
+                    startIcon={<RotateCcw size={14} />}
+                    onClick={handleResetCode}
+                    sx={{
+                      color: "#d4d4d4",
+                      borderColor: "#262626",
+                      textTransform: "none",
+                      "&:hover": {
+                        borderColor: "#525252",
+                        bgcolor: "#111111",
+                      },
+                    }}
+                  >
+                    Reset
+                  </Button>
+                  <Button
+                    size="small"
+                    variant="outlined"
+                    disableRipple
+                    disabled={running || submitting}
+                    startIcon={<Play size={14} />}
+                    onClick={handleRun}
+                    sx={{
+                      color: "#ffffff",
+                      borderColor: "#333333",
+                      textTransform: "none",
+                      "&:hover": {
+                        borderColor: "#ffffff",
+                        bgcolor: "#111111",
+                      },
+                    }}
+                  >
+                    {running ? "Running..." : "Run"}
+                  </Button>
+                  <Button
+                    size="small"
+                    variant="contained"
+                    disableRipple
+                    disabled={running || submitting}
+                    startIcon={<Send size={14} />}
+                    onClick={handleSubmit}
+                    sx={{
+                      bgcolor: "#ffffff",
+                      color: "#000000",
+                      fontWeight: 600,
+                      textTransform: "none",
+                      "&:hover": { bgcolor: "#e5e5e5" },
+                    }}
+                  >
+                    {submitting ? "Submitting..." : "Submit"}
+                  </Button>
+                </Stack>
+              </Box>
+
+              <Box
+                sx={{
+                  height: { xs: 300, lg: "46%" },
+                  borderBottom: "1px solid #1d1d1d",
+                }}
+              >
+                <Editor
+                  height="100%"
+                  language={currentLangObj.monacoLang}
+                  value={code}
+                  theme="vs-dark"
+                  onChange={(val) => setCode(val ?? "")}
+                  options={{
+                    minimap: { enabled: false },
+                    fontSize: 14,
+                    scrollBeyondLastLine: false,
+                    automaticLayout: true,
                   }}
                 />
               </Box>
 
-              {!execResult ? (
-                <Paper
-                  elevation={0}
-                  sx={{
-                    p: 2,
-                    bgcolor: "#000000",
-                    border: "1px solid #1e1e1e",
-                    borderRadius: 1.5,
-                    color: "#8e8e8e",
-                    fontFamily: "monospace",
-                    fontSize: "0.82rem",
-                  }}
-                >
-                  Click Run to test against custom/sample input, or Submit to
-                  verify all test cases.
-                </Paper>
-              ) : (
-                <Stack spacing={1.5}>
+              <Box
+                sx={{
+                  flex: 1,
+                  p: 2,
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 2,
+                  bgcolor: "#050505",
+                  overflowY: "auto",
+                }}
+              >
+                <Box>
+                  <Typography
+                    variant="caption"
+                    sx={{ color: "#9ca3af", display: "block", mb: 0.75 }}
+                  >
+                    Custom Input (stdin for Run)
+                  </Typography>
+                  <TextField
+                    multiline
+                    minRows={2}
+                    maxRows={4}
+                    fullWidth
+                    placeholder="Enter custom test input..."
+                    value={customInput}
+                    onChange={(e) => setCustomInput(e.target.value)}
+                    sx={{
+                      "& .MuiOutlinedInput-root": {
+                        bgcolor: "#000000",
+                        color: "#ffffff",
+                        fontFamily: "monospace",
+                        fontSize: "0.82rem",
+                        "& fieldset": { borderColor: "#222222" },
+                      },
+                    }}
+                  />
+                </Box>
+
+                {!execResult ? (
                   <Paper
                     elevation={0}
                     sx={{
-                      p: 1.5,
-                      bgcolor: "#090909",
-                      border: "1px solid #222222",
+                      p: 2,
+                      bgcolor: "#000000",
+                      border: "1px solid #1e1e1e",
                       borderRadius: 1.5,
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "center",
-                      flexWrap: "wrap",
-                      gap: 1,
+                      color: "#8e8e8e",
+                      fontFamily: "monospace",
+                      fontSize: "0.82rem",
                     }}
                   >
-                    <Typography
-                      variant="subtitle2"
-                      fontWeight={700}
-                      sx={{ color: getStatusColor(execResult.status) }}
-                    >
-                      {execResult.status}
-                    </Typography>
-
-                    <Stack
-                      direction="row"
-                      spacing={2}
-                      sx={{
-                        color: "#a3a3a3",
-                        fontSize: "0.78rem",
-                        fontFamily: "monospace",
-                      }}
-                    >
-                      {execResult.totalCount > 0 && (
-                        <span>
-                          Passed: {execResult.passedCount}/
-                          {execResult.totalCount}
-                        </span>
-                      )}
-                      {execResult.runtime != null && (
-                        <span>Runtime: {execResult.runtime} ms</span>
-                      )}
-                      {execResult.memory != null && (
-                        <span>Memory: {execResult.memory} KB</span>
-                      )}
-                    </Stack>
+                    Click Run to test against custom/sample input, or Submit to
+                    verify all test cases.
                   </Paper>
-
-                  {execResult.testCases.length > 0 && (
-                    <Stack spacing={1}>
-                      {execResult.testCases.map((tc, idx) => {
-                        const passed = Boolean(tc?.passed);
-                        return (
-                          <Paper
-                            key={idx}
-                            elevation={0}
-                            sx={{
-                              p: 1.5,
-                              bgcolor: "#000000",
-                              border: `1px solid ${passed ? "#14532d" : "#7f1d1d"}`,
-                              borderRadius: 1.5,
-                              fontFamily: "monospace",
-                              fontSize: "0.78rem",
-                            }}
-                          >
-                            <Stack
-                              direction="row"
-                              justifyContent="space-between"
-                              alignItems="center"
-                              sx={{ mb: 0.5 }}
-                            >
-                              <Typography
-                                variant="caption"
-                                fontWeight={700}
-                                sx={{ color: passed ? "#4ade80" : "#f87171" }}
-                              >
-                                Test Case {idx + 1} —{" "}
-                                {passed ? "Passed" : "Failed"}
-                              </Typography>
-                              {passed ? (
-                                <CheckCircle2 size={15} color="#4ade80" />
-                              ) : (
-                                <XCircle size={15} color="#f87171" />
-                              )}
-                            </Stack>
-                            {tc?.input != null && (
-                              <Box
-                                sx={{
-                                  color: "#d4d4d4",
-                                  whiteSpace: "pre-wrap",
-                                }}
-                              >
-                                Input: {tc.input}
-                              </Box>
-                            )}
-                            {tc?.expectedOutput != null && (
-                              <Box
-                                sx={{
-                                  color: "#9ca3af",
-                                  whiteSpace: "pre-wrap",
-                                }}
-                              >
-                                Expected: {tc.expectedOutput}
-                              </Box>
-                            )}
-                            {(tc?.actualOutput != null ||
-                              tc?.stdout != null) && (
-                              <Box
-                                sx={{
-                                  color: passed ? "#4ade80" : "#fca5a5",
-                                  whiteSpace: "pre-wrap",
-                                }}
-                              >
-                                Actual: {tc.actualOutput ?? tc.stdout}
-                              </Box>
-                            )}
-                          </Paper>
-                        );
-                      })}
-                    </Stack>
-                  )}
-
-                  {execResult.stdout && (
+                ) : (
+                  <Stack spacing={1.5}>
                     <Paper
                       elevation={0}
                       sx={{
                         p: 1.5,
-                        bgcolor: "#000000",
+                        bgcolor: "#090909",
                         border: "1px solid #222222",
                         borderRadius: 1.5,
-                        fontFamily: "monospace",
-                        fontSize: "0.8rem",
-                        color: "#e5e5e5",
-                        whiteSpace: "pre-wrap",
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        flexWrap: "wrap",
+                        gap: 1,
                       }}
                     >
                       <Typography
-                        variant="caption"
-                        sx={{ color: "#9ca3af", display: "block", mb: 0.5 }}
+                        variant="subtitle2"
+                        fontWeight={700}
+                        sx={{ color: getStatusColor(execResult.status) }}
                       >
-                        stdout
+                        {execResult.status}
                       </Typography>
-                      {execResult.stdout}
-                    </Paper>
-                  )}
 
-                  {execResult.stderr && (
-                    <Paper
-                      elevation={0}
-                      sx={{
-                        p: 1.5,
-                        bgcolor: "#140707",
-                        border: "1px solid #7f1d1d",
-                        borderRadius: 1.5,
-                        fontFamily: "monospace",
-                        fontSize: "0.8rem",
-                        color: "#fca5a5",
-                        whiteSpace: "pre-wrap",
-                      }}
-                    >
-                      <Typography
-                        variant="caption"
-                        sx={{ color: "#f87171", display: "block", mb: 0.5 }}
+                      <Stack
+                        direction="row"
+                        spacing={2}
+                        sx={{
+                          color: "#a3a3a3",
+                          fontSize: "0.78rem",
+                          fontFamily: "monospace",
+                        }}
                       >
-                        stderr / message
-                      </Typography>
-                      {execResult.stderr}
+                        {execResult.totalCount > 0 && (
+                          <span>
+                            Passed: {execResult.passedCount}/
+                            {execResult.totalCount}
+                          </span>
+                        )}
+                        {execResult.runtime != null && (
+                          <span>Runtime: {execResult.runtime} ms</span>
+                        )}
+                        {execResult.memory != null && (
+                          <span>Memory: {execResult.memory} KB</span>
+                        )}
+                      </Stack>
                     </Paper>
-                  )}
-                </Stack>
-              )}
+
+                    {execResult.testCases.length > 0 && (
+                      <Stack spacing={1}>
+                        {execResult.testCases.map((tc, idx) => {
+                          const passed = Boolean(tc?.passed);
+                          return (
+                            <Paper
+                              key={idx}
+                              elevation={0}
+                              sx={{
+                                p: 1.5,
+                                bgcolor: "#000000",
+                                border: `1px solid ${passed ? "#14532d" : "#7f1d1d"}`,
+                                borderRadius: 1.5,
+                                fontFamily: "monospace",
+                                fontSize: "0.78rem",
+                              }}
+                            >
+                              <Stack
+                                direction="row"
+                                justifyContent="space-between"
+                                alignItems="center"
+                                sx={{ mb: 0.5 }}
+                              >
+                                <Typography
+                                  variant="caption"
+                                  fontWeight={700}
+                                  sx={{
+                                    color: passed ? "#4ade80" : "#f87171",
+                                  }}
+                                >
+                                  Test Case {idx + 1} —{" "}
+                                  {passed ? "Passed" : "Failed"}
+                                </Typography>
+                                {passed ? (
+                                  <CheckCircle2 size={15} color="#4ade80" />
+                                ) : (
+                                  <XCircle size={15} color="#f87171" />
+                                )}
+                              </Stack>
+                              {tc?.input != null && (
+                                <Box
+                                  sx={{
+                                    color: "#d4d4d4",
+                                    whiteSpace: "pre-wrap",
+                                  }}
+                                >
+                                  Input: {tc.input}
+                                </Box>
+                              )}
+                              {tc?.expectedOutput != null && (
+                                <Box
+                                  sx={{
+                                    color: "#9ca3af",
+                                    whiteSpace: "pre-wrap",
+                                  }}
+                                >
+                                  Expected: {tc.expectedOutput}
+                                </Box>
+                              )}
+                              {(tc?.actualOutput != null ||
+                                tc?.stdout != null) && (
+                                <Box
+                                  sx={{
+                                    color: passed ? "#4ade80" : "#fca5a5",
+                                    whiteSpace: "pre-wrap",
+                                  }}
+                                >
+                                  Actual: {tc.actualOutput ?? tc.stdout}
+                                </Box>
+                              )}
+                            </Paper>
+                          );
+                        })}
+                      </Stack>
+                    )}
+
+                    {execResult.stdout && (
+                      <Paper
+                        elevation={0}
+                        sx={{
+                          p: 1.5,
+                          bgcolor: "#000000",
+                          border: "1px solid #222222",
+                          borderRadius: 1.5,
+                          fontFamily: "monospace",
+                          fontSize: "0.8rem",
+                          color: "#e5e5e5",
+                          whiteSpace: "pre-wrap",
+                        }}
+                      >
+                        <Typography
+                          variant="caption"
+                          sx={{ color: "#9ca3af", display: "block", mb: 0.5 }}
+                        >
+                          stdout
+                        </Typography>
+                        {execResult.stdout}
+                      </Paper>
+                    )}
+
+                    {execResult.stderr && (
+                      <Paper
+                        elevation={0}
+                        sx={{
+                          p: 1.5,
+                          bgcolor: "#140707",
+                          border: "1px solid #7f1d1d",
+                          borderRadius: 1.5,
+                          fontFamily: "monospace",
+                          fontSize: "0.8rem",
+                          color: "#fca5a5",
+                          whiteSpace: "pre-wrap",
+                        }}
+                      >
+                        <Typography
+                          variant="caption"
+                          sx={{ color: "#f87171", display: "block", mb: 0.5 }}
+                        >
+                          stderr / message
+                        </Typography>
+                        {execResult.stderr}
+                      </Paper>
+                    )}
+                  </Stack>
+                )}
+              </Box>
             </Box>
           </Box>
+
+          <AskMasterSidePanel
+            open={askMasterOpen}
+            onClose={() => setAskMasterOpen(false)}
+            problemId={problem?._id || problem?.id}
+            problemTitle={problem?.title}
+            code={code}
+            language={selectedLang}
+          />
         </Box>
       )}
     </Box>

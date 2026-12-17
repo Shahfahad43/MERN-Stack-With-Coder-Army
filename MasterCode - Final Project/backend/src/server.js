@@ -10,6 +10,7 @@ const problemRoutes = require("./routes/problem.routes");
 const submissionRoutes = require("./routes/submission.routes");
 const adminProblemRoutes = require("./routes/problem.admin.route");
 const editorialVideoRoutes = require("./routes/editorialVideo.route");
+const askMasterRoutes = require("./routes/askMaster.route");
 
 const app = express();
 const PORT = 5000;
@@ -34,6 +35,7 @@ app.use("/problems", problemRoutes);
 app.use("/submissions", submissionRoutes);
 app.use("/admin", adminProblemRoutes);
 app.use("/video", editorialVideoRoutes);
+app.use("/ask-master", askMasterRoutes);
 
 const startServer = async () => {
   await mongoDB();
