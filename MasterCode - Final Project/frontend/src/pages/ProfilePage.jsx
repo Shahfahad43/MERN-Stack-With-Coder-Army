@@ -14,6 +14,7 @@ import {
   CircularProgress,
   Alert,
   Chip,
+  Avatar,
 } from "@mui/material";
 import {
   Save,
@@ -26,6 +27,10 @@ import {
   Target,
   Code2,
   ArrowRight,
+  MapPin,
+  Globe,
+  ExternalLink,
+  Link2,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import axiosInstance from "../api/axiosInstance";
@@ -95,6 +100,20 @@ const formatDateTime = (value) => {
     hour: "2-digit",
     minute: "2-digit",
   });
+};
+
+const normalizeExternalUrl = (raw) => {
+  if (!raw || typeof raw !== "string") return "";
+  const trimmed = raw.trim();
+  if (!trimmed) return "";
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  return `https://${trimmed}`;
+};
+
+const getInitials = (userObj) => {
+  const first = userObj?.firstName?.[0] || userObj?.username?.[0] || "C";
+  const last = userObj?.lastName?.[0] || "";
+  return `${first}${last}`.toUpperCase();
 };
 
 const extractSolvedEntry = (entry) => {
@@ -195,7 +214,6 @@ function KpiCard({ label, value, caption, icon, accent = T.accent, loading }) {
         <Typography
           variant="caption"
           sx={{
-            display: "block",
             mt: 0.75,
             color: T.textDim,
             fontSize: "0.72rem",
@@ -304,8 +322,16 @@ export default function ProfilePage() {
   const { user } = useSelector((state) => state.auth);
 
   const [profileUser, setProfileUser] = useState(user);
-  const [firstName, setFirstName] = useState(user?.firstName || "");
-  const [lastName, setLastName] = useState(user?.lastName || "");
+  const [formState, setFormState] = useState({
+    firstName: user?.firstName || "",
+    lastName: user?.lastName || "",
+    username: user?.username || "",
+    avatarUrl: user?.avatarUrl || "",
+    bio: user?.bio || "",
+    location: user?.location || "",
+    githubUrl: user?.githubUrl || "",
+    linkedinUrl: user?.linkedinUrl || "",
+  });
   const [saving, setSaving] = useState(false);
 
   const [problems, setProblems] = useState([]);
@@ -314,12 +340,25 @@ export default function ProfilePage() {
 
   const isDirtyRef = useRef(false);
 
+  const hydrateFormFromUser = (u) => {
+    if (!u) return;
+    setFormState({
+      firstName: u.firstName || "",
+      lastName: u.lastName || "",
+      username: u.username || "",
+      avatarUrl: u.avatarUrl || "",
+      bio: u.bio || "",
+      location: u.location || "",
+      githubUrl: u.githubUrl || "",
+      linkedinUrl: u.linkedinUrl || "",
+    });
+  };
+
   useEffect(() => {
     if (user) {
       setProfileUser((prev) => ({ ...prev, ...user }));
       if (!isDirtyRef.current) {
-        setFirstName(user.firstName || "");
-        setLastName(user.lastName || "");
+        hydrateFormFromUser(user);
       }
     }
   }, [user]);
@@ -356,12 +395,18 @@ export default function ProfilePage() {
           );
         }
 
-        if (profileRes.status === "fulfilled" && profileRes.value.data?.user) {
-          const fetchedUser = profileRes.value.data.user;
-          setProfileUser(fetchedUser);
-          if (!isDirtyRef.current) {
-            setFirstName(fetchedUser.firstName || "");
-            setLastName(fetchedUser.lastName || "");
+        if (profileRes.status === "fulfilled") {
+          const fetchedUser =
+            profileRes.value.data?.user ||
+            profileRes.value.data?.profile ||
+            (profileRes.value.data?._id || profileRes.value.data?.email
+              ? profileRes.value.data
+              : null);
+          if (fetchedUser) {
+            setProfileUser((prev) => ({ ...prev, ...fetchedUser }));
+            if (!isDirtyRef.current) {
+              hydrateFormFromUser(fetchedUser);
+            }
           }
         }
       } finally {
@@ -376,6 +421,12 @@ export default function ProfilePage() {
   }, []);
 
   const activeUser = profileUser || user;
+
+  const handleFieldChange = (field) => (e) => {
+    isDirtyRef.current = true;
+    const val = e.target.value;
+    setFormState((prev) => ({ ...prev, [field]: val }));
+  };
 
   const problemMap = useMemo(() => {
     const map = new Map();
@@ -476,20 +527,31 @@ export default function ProfilePage() {
 
   const handleSaveProfile = async (e) => {
     e.preventDefault();
-    if (!firstName.trim() || !lastName.trim()) {
+    if (!formState.firstName.trim() || !formState.lastName.trim()) {
       toast.error("First name and last name are required");
       return;
     }
 
+    const payload = {
+      firstName: formState.firstName.trim(),
+      lastName: formState.lastName.trim(),
+      username: formState.username.trim(),
+      avatarUrl: formState.avatarUrl.trim(),
+      bio: formState.bio.trim(),
+      location: formState.location.trim(),
+      githubUrl: formState.githubUrl.trim(),
+      linkedinUrl: formState.linkedinUrl.trim(),
+    };
+
     try {
       setSaving(true);
-      const updated = await dispatch(
-        updateUserProfile({
-          firstName: firstName.trim(),
-          lastName: lastName.trim(),
-        }),
-      ).unwrap();
-      setProfileUser((prev) => ({ ...prev, ...updated }));
+      const updated = await dispatch(updateUserProfile(payload)).unwrap();
+      const merged = {
+        ...payload,
+        ...(updated && typeof updated === "object" ? updated : {}),
+      };
+      setProfileUser((prev) => ({ ...prev, ...merged }));
+      hydrateFormFromUser(merged);
       isDirtyRef.current = false;
       toast.success("Profile updated");
     } catch (err) {
@@ -505,74 +567,195 @@ export default function ProfilePage() {
 
   const fullName =
     [activeUser?.firstName, activeUser?.lastName].filter(Boolean).join(" ") ||
+    activeUser?.username ||
     "Coder";
+
+  const avatarSrc = activeUser?.avatarUrl || formState.avatarUrl || undefined;
+  const bioText = activeUser?.bio ?? formState.bio ?? "";
+  const locationText = activeUser?.location ?? formState.location ?? "";
+  const usernameText = activeUser?.username ?? formState.username ?? "";
+  const gitHubHref = normalizeExternalUrl(
+    activeUser?.githubUrl || formState.githubUrl,
+  );
+  const linkedInHref = normalizeExternalUrl(
+    activeUser?.linkedinUrl || formState.linkedinUrl,
+  );
 
   return (
     <Box sx={{ minHeight: "100vh", bgcolor: T.bg, color: T.text }}>
       <Header />
 
       <Container maxWidth="lg" sx={{ py: { xs: 4, sm: 6 } }}>
-        {/* ---------- Top Dashboard Header ---------- */}
+        {/* ---------- GitHub-Inspired Top Profile Header ---------- */}
         <Stack
           direction={{ xs: "column", md: "row" }}
           justifyContent="space-between"
           alignItems={{ xs: "flex-start", md: "center" }}
-          spacing={2.5}
+          spacing={3}
           sx={{ mb: 4, pb: 3, borderBottom: `1px solid ${T.border}` }}
         >
-          <Box sx={{ minWidth: 0, width: "100%" }}>
-            <Stack
-              direction="row"
-              spacing={1.5}
-              alignItems="center"
-              flexWrap="wrap"
-              useFlexGap
+          <Stack
+            direction={{ xs: "column", sm: "row" }}
+            spacing={2.5}
+            alignItems={{ xs: "flex-start", sm: "center" }}
+            sx={{ minWidth: 0, flex: 1 }}
+          >
+            <Avatar
+              src={avatarSrc}
+              alt={fullName}
+              sx={{
+                width: { xs: 88, sm: 108 },
+                height: { xs: 88, sm: 108 },
+                bgcolor: T.surfaceAlt,
+                color: T.text,
+                border: "2px solid #2b2b2b",
+                fontSize: "2rem",
+                fontWeight: 700,
+                flexShrink: 0,
+              }}
             >
-              <Typography
-                variant="h4"
-                fontWeight={700}
-                letterSpacing="-0.02em"
-                sx={{ color: T.text, lineHeight: 1.2 }}
-              >
-                {fullName}
-              </Typography>
-              <Chip
-                label={activeUser?.role || "Member"}
-                size="small"
-                sx={{
-                  bgcolor: T.surfaceAlt,
-                  color: "#d4d4d4",
-                  border: `1px solid ${T.border}`,
-                  textTransform: "capitalize",
-                  fontWeight: 600,
-                  fontSize: "0.72rem",
-                  height: 24,
-                }}
-              />
-            </Stack>
+              {getInitials(activeUser)}
+            </Avatar>
 
-            <Stack
-              direction={{ xs: "column", sm: "row" }}
-              spacing={{ xs: 0.75, sm: 2.5 }}
-              sx={{ mt: 1.25, color: T.textMuted }}
-            >
-              <Stack direction="row" spacing={0.75} alignItems="center">
-                <Mail size={14} />
-                <Typography variant="body2" sx={{ fontSize: "0.85rem" }}>
-                  {activeUser?.email || "No email available"}
+            <Box sx={{ minWidth: 0, width: "100%" }}>
+              <Stack
+                direction="row"
+                spacing={1.25}
+                alignItems="center"
+                flexWrap="wrap"
+                useFlexGap
+              >
+                <Typography
+                  variant="h4"
+                  fontWeight={700}
+                  letterSpacing="-0.02em"
+                  sx={{ color: T.text, lineHeight: 1.2 }}
+                >
+                  {fullName}
                 </Typography>
+                {usernameText && (
+                  <Typography
+                    variant="body1"
+                    sx={{
+                      color: T.textMuted,
+                      fontFamily: "monospace",
+                      fontSize: "0.95rem",
+                    }}
+                  >
+                    @{usernameText}
+                  </Typography>
+                )}
+                <Chip
+                  label={activeUser?.role || "Member"}
+                  size="small"
+                  sx={{
+                    bgcolor: T.surfaceAlt,
+                    color: "#d4d4d4",
+                    border: `1px solid ${T.border}`,
+                    textTransform: "capitalize",
+                    fontWeight: 600,
+                    fontSize: "0.72rem",
+                    height: 24,
+                  }}
+                />
               </Stack>
-              <Stack direction="row" spacing={0.75} alignItems="center">
-                <Calendar size={14} />
-                <Typography variant="body2" sx={{ fontSize: "0.85rem" }}>
-                  Joined:{" "}
-                  {activeUser?.createdAt
-                    ? formatDateTime(activeUser.createdAt)
-                    : "Active Member"}
+
+              {bioText ? (
+                <Typography
+                  variant="body2"
+                  sx={{
+                    color: T.text,
+                    mt: 1,
+                    maxWidth: 640,
+                    lineHeight: 1.55,
+                  }}
+                >
+                  {bioText}
                 </Typography>
+              ) : (
+                <Typography
+                  variant="body2"
+                  sx={{ color: T.textDim, mt: 0.75, fontStyle: "italic" }}
+                >
+                  No bio added yet — update your profile below.
+                </Typography>
+              )}
+
+              <Stack
+                direction={{ xs: "column", sm: "row" }}
+                spacing={{ xs: 0.75, sm: 2.5 }}
+                flexWrap="wrap"
+                useFlexGap
+                sx={{ mt: 1.5, color: T.textMuted }}
+              >
+                <Stack direction="row" spacing={0.75} alignItems="center">
+                  <Mail size={14} />
+                  <Typography variant="body2" sx={{ fontSize: "0.85rem" }}>
+                    {activeUser?.email || "No email available"}
+                  </Typography>
+                </Stack>
+                {locationText && (
+                  <Stack direction="row" spacing={0.75} alignItems="center">
+                    <MapPin size={14} />
+                    <Typography variant="body2" sx={{ fontSize: "0.85rem" }}>
+                      {locationText}
+                    </Typography>
+                  </Stack>
+                )}
+                <Globe size={14} /> aur <ExternalLink size={14} /> se replace
+                karo:
+                {gitHubHref && (
+                  <Stack
+                    component="a"
+                    href={gitHubHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    direction="row"
+                    spacing={0.75}
+                    alignItems="center"
+                    sx={{
+                      color: T.textMuted,
+                      textDecoration: "none",
+                      fontSize: "0.85rem",
+                      "&:hover": { color: T.text, textDecoration: "underline" },
+                    }}
+                  >
+                    <Globe size={14} />
+                    <span>GitHub</span>
+                  </Stack>
+                )}
+                {linkedInHref && (
+                  <Stack
+                    component="a"
+                    href={linkedInHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    direction="row"
+                    spacing={0.75}
+                    alignItems="center"
+                    sx={{
+                      color: T.textMuted,
+                      textDecoration: "none",
+                      fontSize: "0.85rem",
+                      "&:hover": { color: T.text, textDecoration: "underline" },
+                    }}
+                  >
+                    <ExternalLink size={14} />
+                    <span>LinkedIn</span>
+                  </Stack>
+                )}
+                <Stack direction="row" spacing={0.75} alignItems="center">
+                  <Calendar size={14} />
+                  <Typography variant="body2" sx={{ fontSize: "0.85rem" }}>
+                    Joined:{" "}
+                    {activeUser?.createdAt
+                      ? formatDateTime(activeUser.createdAt)
+                      : "Active Member"}
+                  </Typography>
+                </Stack>
               </Stack>
-            </Stack>
-          </Box>
+            </Box>
+          </Stack>
 
           <Button
             component={Link}
@@ -583,7 +766,7 @@ export default function ProfilePage() {
             sx={{
               alignSelf: { xs: "flex-start", md: "center" },
               minWidth: 180,
-              height: 60,
+              height: 52,
               px: 2,
               bgcolor: T.surfaceAlt,
               color: T.text,
@@ -592,6 +775,7 @@ export default function ProfilePage() {
               textTransform: "none",
               borderColor: T.border,
               borderRadius: 1.5,
+              flexShrink: 0,
               "& .MuiButton-endIcon": { ml: 0.75, mr: 0 },
               "&:hover": {
                 bgcolor: "#141414",
@@ -637,7 +821,7 @@ export default function ProfilePage() {
             caption="Easy 10 · Medium 20 · Hard 30"
             accent={T.medium}
             loading={loading && problems.length === 0}
-            icon={<Trophy size={18} className="ml-5" />}
+            icon={<Trophy size={18} />}
           />
           <KpiCard
             label="Problems Solved"
@@ -645,7 +829,7 @@ export default function ProfilePage() {
             caption="Solved out of total problems"
             accent={T.easy}
             loading={loading}
-            icon={<CheckCircle2 size={18} className="ml-5" />}
+            icon={<CheckCircle2 size={18} />}
           />
           <KpiCard
             label="Completion Rate"
@@ -653,7 +837,7 @@ export default function ProfilePage() {
             caption="Based on all available problems"
             accent={T.info}
             loading={loading}
-            icon={<Target size={18} className="ml-5" />}
+            icon={<Target size={18} />}
           />
           <KpiCard
             label="Languages Used"
@@ -665,7 +849,7 @@ export default function ProfilePage() {
             }
             accent="#a3a3a3"
             loading={loading}
-            icon={<Code2 size={18} className="ml-5" />}
+            icon={<Code2 size={18} />}
           />
         </Box>
 
@@ -758,9 +942,14 @@ export default function ProfilePage() {
               <Stack>
                 <InfoRow label="Full Name" value={fullName} />
                 <InfoRow
+                  label="Username"
+                  value={usernameText ? `@${usernameText}` : "—"}
+                />
+                <InfoRow
                   label="Email Address"
                   value={activeUser?.email || "—"}
                 />
+                <InfoRow label="Location" value={locationText || "—"} />
                 <InfoRow
                   label="Role"
                   value={activeUser?.role || "user"}
@@ -774,39 +963,106 @@ export default function ProfilePage() {
             </SectionCard>
 
             <SectionCard
-              title="Edit Basic Information"
+              title="Edit Profile Information"
               icon={<User size={18} />}
             >
               <Typography
                 variant="body2"
                 sx={{ color: T.textMuted, mb: 3, fontSize: "0.85rem" }}
               >
-                Update your first and last name.
+                Update your profile picture, bio, location, and social links.
               </Typography>
 
               <Box component="form" onSubmit={handleSaveProfile}>
                 <Stack spacing={2.5}>
+                  <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
+                    <TextField
+                      label="First Name"
+                      size="small"
+                      fullWidth
+                      value={formState.firstName}
+                      onChange={handleFieldChange("firstName")}
+                      sx={darkInputSx}
+                    />
+
+                    <TextField
+                      label="Last Name"
+                      size="small"
+                      fullWidth
+                      value={formState.lastName}
+                      onChange={handleFieldChange("lastName")}
+                      sx={darkInputSx}
+                    />
+                  </Stack>
+
                   <TextField
-                    label="First Name"
+                    label="Username"
                     size="small"
                     fullWidth
-                    value={firstName}
-                    onChange={(e) => {
-                      isDirtyRef.current = true;
-                      setFirstName(e.target.value);
+                    placeholder="e.g. dev_handle"
+                    value={formState.username}
+                    onChange={handleFieldChange("username")}
+                    sx={darkInputSx}
+                  />
+
+                  <TextField
+                    label="Profile Picture URL"
+                    size="small"
+                    fullWidth
+                    placeholder="https://avatars.githubusercontent.com/u/..."
+                    value={formState.avatarUrl}
+                    onChange={handleFieldChange("avatarUrl")}
+                    InputProps={{
+                      startAdornment: (
+                        <Link2
+                          size={15}
+                          style={{ color: T.textDim, marginRight: 8 }}
+                        />
+                      ),
                     }}
                     sx={darkInputSx}
                   />
 
                   <TextField
-                    label="Last Name"
+                    label="Bio"
                     size="small"
                     fullWidth
-                    value={lastName}
-                    onChange={(e) => {
-                      isDirtyRef.current = true;
-                      setLastName(e.target.value);
-                    }}
+                    multiline
+                    minRows={2}
+                    maxRows={4}
+                    placeholder="Write a short bio about your coding focus..."
+                    value={formState.bio}
+                    onChange={handleFieldChange("bio")}
+                    sx={darkInputSx}
+                  />
+
+                  <TextField
+                    label="Location"
+                    size="small"
+                    fullWidth
+                    placeholder="City, Country"
+                    value={formState.location}
+                    onChange={handleFieldChange("location")}
+                    sx={darkInputSx}
+                  />
+
+                  <TextField
+                    label="GitHub URL"
+                    size="small"
+                    fullWidth
+                    placeholder="https://github.com/username"
+                    value={formState.githubUrl}
+                    onChange={handleFieldChange("githubUrl")}
+                    sx={darkInputSx}
+                  />
+
+                  <TextField
+                    label="LinkedIn URL"
+                    size="small"
+                    fullWidth
+                    placeholder="https://linkedin.com/in/username"
+                    value={formState.linkedinUrl}
+                    onChange={handleFieldChange("linkedinUrl")}
                     sx={darkInputSx}
                   />
 
@@ -962,3 +1218,5 @@ export default function ProfilePage() {
     </Box>
   );
 }
+
+// some information can't be updated. so deal with it as well.
